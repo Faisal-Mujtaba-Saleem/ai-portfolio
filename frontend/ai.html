@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Assistant • Chat UI</title>
+<style>
+  :root{
+    --bg: #0b1020;
+    --panel: #111833;
+    --muted: #8b95b7;
+    --bot: #1b254d;
+    --user: #2a6ef7;
+    --ring: #2a6ef7;
+    --text: #e8ecff;
+    --shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f3f5ff; --panel:#ffffff; --muted:#5b6078;
+      --bot:#eef2ff; --user:#2a6ef7; --text:#0e1329;
+      --shadow: 0 8px 24px rgba(23,39,79,.12);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body{
+    margin:0;
+    background: radial-gradient(1200px 800px at 70% -10%, #2a6ef71f, transparent),
+                radial-gradient(900px 700px at -10% 20%, #00ffe51a, transparent),
+                var(--bg);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+    color: var(--text);
+    min-height:100svh;
+    display:grid;
+    place-items:center;
+    padding:24px;
+  }
+
+  .app{
+    width: min(960px, 100%);
+    height: min(86svh, 900px);
+    background: linear-gradient(180deg, #ffffff05, #00000000);
+    border: 1px solid #ffffff0f;
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    display:grid;
+    grid-template-columns: 1fr 280px;
+    overflow:hidden;
+  }
+  @media (max-width: 880px){
+    .app{ grid-template-columns: 1fr; height: 92svh; }
+    .sidebar{ display:none; }
+  }
+
+  /* Left: Chat area */
+  .chat{
+    display:grid;
+    grid-template-rows: auto 1fr auto;
+    background: var(--panel);
+  }
+  .header{
+    display:flex; align-items:center; gap:12px;
+    padding:16px 18px; border-bottom:1px solid #ffffff12;
+    backdrop-filter: blur(6px);
+  }
+  .logo{
+    width:36px; height:36px; display:grid; place-items:center;
+    border-radius:11px; background: linear-gradient(135deg, #2a6ef7, #00d4ff);
+    color:#fff; font-weight:900;
+    box-shadow: 0 8px 18px rgba(42,110,247,.35);
+  }
+  .title{ font-weight:700; letter-spacing:.2px; }
+  .sub{ font-size:12px; color:var(--muted); }
+
+  .stream{
+    padding: 18px;
+    overflow: auto;
+    display:flex; flex-direction:column; gap:14px;
+    scroll-behavior: smooth;
+  }
+
+  .msg{
+    display:grid; grid-template-columns: 36px 1fr; gap:12px;
+    align-items:flex-start;
+  }
+  .msg .avatar{
+    width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+    background:#1a2347; color:#bcd2ff; font-weight:700; flex:0 0 auto;
+  }
+  .msg.user .avatar{ background:#1b3a93; color:#fff; }
+  .bubble{
+    padding:12px 14px; border-radius:14px; line-height:1.45;
+    font-size:14px; border:1px solid #ffffff10;
+    max-width: 780px;
+  }
+  .msg.bot .bubble{ background: var(--bot); }
+  .msg.user{ grid-template-columns: 1fr 36px; }
+  .msg.user .bubble{
+    background: var(--user); color:#fff; justify-self:end;
+  }
+  .msg.user .avatar{ order:2; }
+
+  .chips{
+    display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;
+  }
+  .chip{
+    padding:8px 10px; border-radius:999px; font-size:12px;
+    background:#ffffff12; color:var(--muted); border:1px solid #ffffff12;
+  }
+
+  .typing{
+    width:52px; height:14px; border-radius:999px;
+    background:#ffffff18; position:relative; overflow:hidden;
+  }
+  .typing::before{
+    content:""; position:absolute; inset:0;
+    background: radial-gradient(circle at 10% 50%, #fff, transparent 35%),
+                radial-gradient(circle at 50% 50%, #fff, transparent 35%),
+                radial-gradient(circle at 90% 50%, #fff, transparent 35%);
+    filter: blur(.7px); opacity:.6;
+    animation: dots 1.2s infinite ease-in-out;
+  }
+  @keyframes dots{
+    0%{ transform: translateX(-20%); opacity:.3;}
+    50%{ transform: translateX(10%); opacity:.8;}
+    100%{ transform: translateX(40%); opacity:.3;}
+  }
+
+  .composer{
+    display:flex; gap:10px; padding:12px; border-top:1px solid #ffffff12;
+    background: linear-gradient(180deg, #00000000, #00000010);
+  }
+  .input{
+    flex:1; background:#0e1631; border:1px solid #ffffff10; color:var(--text);
+    padding:14px 14px; border-radius:14px; outline:none;
+  }
+  .input::placeholder{ color:#8fa0d0; }
+  .btn{
+    background: linear-gradient(135deg, #2a6ef7, #00d4ff);
+    color:#fff; border:none; padding:0 18px; border-radius:12px; font-weight:700;
+    letter-spacing:.2px;
+  }
+
+  /* Right: Sidebar */
+  .sidebar{
+    background: linear-gradient(180deg, #0e1533, #0a112b);
+    border-left:1px solid #ffffff12;
+    display:grid; grid-template-rows: auto 1fr auto;
+  }
+  .side-head{ padding:16px 16px 8px; border-bottom:1px solid #ffffff10; }
+  .hint{ font-size:12px; color:var(--muted); }
+  .cards{ padding:14px; overflow:auto; display:grid; gap:10px; }
+  .card{
+    border:1px solid #ffffff10; border-radius:14px; padding:12px; background:#0f1736;
+  }
+  .card h4{ margin:0 0 6px; font-size:13px; }
+  .card p{ margin:0; font-size:12px; color:var(--muted); }
+  .footer{
+    padding:12px 14px; border-top:1px solid #ffffff10; font-size:12px; color:var(--muted);
+  }
+
+  /* Scrollbars (nice but subtle) */
+  .stream::-webkit-scrollbar, .cards::-webkit-scrollbar{ width:8px; }
+  .stream::-webkit-scrollbar-thumb, .cards::-webkit-scrollbar-thumb{
+    background:#ffffff1a; border-radius:50px;
+  }
+</style>
+</head>
+<body>
+
+  <main class="app" aria-label="AI Assistant Chat">
+    <!-- Chat column -->
+    <section class="chat">
+      <header class="header">
+        <div class="logo" aria-hidden="true">AI</div>
+        <div>
+          <div class="title">AI Assistant</div>
+          <div class="sub">Ask anything. Get concise answers.</div>
+        </div>
+      </header>
+
+      <div class="stream" role="log" aria-live="polite">
+        <!-- Bot welcome -->
+        <article class="msg bot">
+          <div class="avatar" aria-hidden="true">🤖</div>
+          <div class="bubble">
+            Hey! I’m your assistant. How can I help today?
+            <div class="chips" aria-label="Quick suggestions">
+              <span class="chip">Summarize a PDF</span>
+              <span class="chip">Write an email</span>
+              <span class="chip">Explain code</span>
+              <span class="chip">Create a plan</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- User example -->
+        <article class="msg user">
+          <div class="bubble">
+            Draft a friendly follow-up email about the proposal.
+          </div>
+          <div class="avatar" aria-hidden="true">🧑</div>
+        </article>
+
+        <!-- Bot response -->
+        <article class="msg bot">
+          <div class="avatar" aria-hidden="true">🤖</div>
+          <div class="bubble">
+            Sure—here’s a concise draft you can copy:
+            <br><br>
+            <strong>Subject:</strong> Quick follow-up on our proposal<br>
+            Hi [Name], just checking in to see if you had a chance to review the proposal. Happy to clarify anything. Thanks!
+          </div>
+        </article>
+
+        <!-- Typing indicator -->
+        <div class="msg bot">
+          <div class="avatar" aria-hidden="true">🤖</div>
+          <div class="bubble"><span class="typing" aria-label="Assistant is typing"></span></div>
+        </div>
+      </div>
+
+      <!-- Composer (non-functional placeholder) -->
+      <form class="composer" action="#" aria-label="Message composer">
+        <input class="input" type="text" placeholder="Type your message…" aria-label="Message input" />
+        <button class="btn" type="button" aria-label="Send message">Send</button>
+      </form>
+    </section>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" aria-label="Tools and Tips">
+      <div class="side-head">
+        <div class="title">Tools</div>
+        <div class="hint">Quick utilities you might need</div>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h4>Style Rewriter</h4>
+          <p>Make text more formal, friendly, or concise.</p>
+        </div>
+        <div class="card">
+          <h4>Outline Builder</h4>
+          <p>Create structured outlines for docs & slides.</p>
+        </div>
+        <div class="card">
+          <h4>Code Explainer</h4>
+          <p>Paste code to get step-by-step explanations.</p>
+        </div>
+      </div>
+      <div class="footer">Tip: Press Enter to send • Shift+Enter for new line</div>
+    </aside>
+  </main>
+
+</body>
+</html>
